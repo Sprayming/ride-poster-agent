@@ -1,4 +1,4 @@
-"""品牌模板：浅色暖调，一句话 + 一个高光数字。"""
+"""品牌模板：浅色暖调，一句 slogan + 一个商城高光数字。"""
 
 from __future__ import annotations
 
@@ -31,9 +31,10 @@ def render(facts: dict, meta: dict) -> str:
     window = facts["window"]
     display_city = facts["display_city"]
     brand_city = display_city[:-1] if display_city.endswith("市") else display_city
-    hero = _m(metrics, "completed_orders")
+    hero = _m(metrics, "mall_gmv")
+    orders = _m(metrics, "mall_orders")
 
-    slogan = copy.brand_slogan(brand_city, window["end"], hero["value"])
+    slogan = copy.brand_slogan(brand_city, window["end"], orders["value"])
     size, line_height = 82, 108
     lines = k.wrap_cn(slogan, 11)
     if len(lines) > 2:
@@ -44,9 +45,9 @@ def render(facts: dict, meta: dict) -> str:
     kicker = f"{display_city} · {copy.pick(copy.BRAND_KICKERS, display_city + window['end'])}"
 
     pills = [
-        f"GMV {k.num(_m(metrics, 'gmv')['value'], '元')}",
-        f"完单司机 {k.num(_m(metrics, 'completed_drivers')['value'], '人次')}",
-        f"在线时长 {k.num(_m(metrics, 'online_hours')['value'], '小时')}",
+        f"商城订单 {k.num(orders['value'], '单')}",
+        f"实物GMV占比 {k.num(_m(metrics, 'physical_share')['value'], 'ratio')}",
+        f"包邮订单占比 {k.num(_m(metrics, 'free_order_share')['value'], 'ratio')}",
     ]
     pill_parts: list[str] = []
     cursor = PAD
@@ -71,13 +72,13 @@ def render(facts: dict, meta: dict) -> str:
         "</linearGradient>",
         "</defs>",
         k.rect(0, 0, W, H, "url(#bgb)"),
-        # 装饰：光斑与道路
+        # 装饰：光斑与包裹轨迹
         '<circle cx="1000" cy="120" r="380" fill="#F97316" opacity="0.10"/>',
         '<circle cx="40" cy="1300" r="330" fill="#FB923C" opacity="0.12"/>',
         '<path d="M-40 1190 C 260 1090, 640 1270, 1140 1080" stroke="#1F2937" stroke-opacity="0.05" stroke-width="80" fill="none"/>',
         k.rect(26, 26, W - 52, H - 52, "none", stroke="rgba(31,41,55,0.10)", sw=2),
         # 页眉
-        k.text(PAD, 96, "数映 · 城市出行", 24, "#B45309", 600, letter=4),
+        k.text(PAD, 96, "数映 · 商城好物", 24, "#B45309", 600, letter=4),
         k.text(W - PAD, 96, window["end"][:7].replace("-", "."), 22, "#B45309", 500, "end"),
         k.rect(PAD, 262, 56, 6, "url(#accb)", rx=3),
         # 标题
@@ -87,12 +88,12 @@ def render(facts: dict, meta: dict) -> str:
             for index, line in enumerate(lines)
         ],
         # 高光数字
-        k.text(PAD, 680, "累计完成订单", 28, BROWN, 500, letter=1),
+        k.text(PAD, 680, "累计商城GMV", 28, BROWN, 500, letter=1),
         k.text(PAD, 870, hero_num, 190, "url(#accb)", 700),
         k.text(PAD + k.tw(hero_num, 190) + 14, 860, hero_unit, 56, ORANGE, 600),
         *pill_parts,
         # 行动号召
-        k.text(PAD, 1100, "和城市一起出发", 42, DEEP, 700),
+        k.text(PAD, 1100, "好物到家，福利到手", 42, DEEP, 700),
         k.text(
             PAD,
             1146,
@@ -108,7 +109,7 @@ def render(facts: dict, meta: dict) -> str:
         k.text(
             PAD,
             1336,
-            f"数据来源：数据中台 ADS 层 · 口径见 conf/metrics.json v{facts['source']['metrics_registry_version']}",
+            f"数据来源：数据中台商城宽表 · 口径见 conf/metrics.json v{facts['source']['metrics_registry_version']}",
             19,
             BROWN,
             400,

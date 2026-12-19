@@ -17,6 +17,21 @@ from .templates import RENDERERS
 
 W, H = 1080, 1440
 
+MODE_TITLES = {
+    "mall": "商城日报",
+    "freight": "运费与履约战报",
+    "card_refund": "权益卡退款战报",
+    "brand": "品牌海报",
+}
+
+# 每个模板的主指标：CLI 用它打印一句话结论
+MODE_HEROES = {
+    "mall": "mall_gmv",
+    "freight": "free_order_share",
+    "card_refund": "card_refund_applies",
+    "brand": "mall_gmv",
+}
+
 
 def _find_chrome() -> str | None:
     candidates = [
@@ -105,7 +120,7 @@ def _generate(args) -> int:
 
     manifest = {
         "product": PRODUCT,
-        "repo": "ride-poster-agent",
+        "repo": "ecom-poster-agent",
         "mode": args.mode,
         "city": data["city"],
         "window": data["window"],
@@ -120,15 +135,21 @@ def _generate(args) -> int:
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
     )
 
-    hero = data["metrics"]["completed_orders"]
-    print(f"{PRODUCT} · {'战报海报' if args.mode == 'battle' else '品牌海报'}")
+    hero = data["metrics"][MODE_HEROES[args.mode]]
+    if hero["value"] is None:
+        hero_value = "—"
+    elif hero["kind"] == "ratio":
+        hero_value = f"{hero['value'] * 100:,.1f}%"
+    else:
+        hero_value = f"{hero['value']:,.0f} {hero['unit']}".strip()
+    print(f"{PRODUCT} · {MODE_TITLES[args.mode]}")
     print(f"  城市    {data['display_city']}")
     print(f"  窗口    {data['window']['start']} → {data['window']['end']}（近 {data['window']['days']} 天）")
     covered = data["window"].get("covered_days", data["window"]["days"])
     if covered < data["window"]["days"]:
         print(f"  提示    窗口内只有 {covered} 天有数据，海报已按实际覆盖标注")
     print(
-        f"  完单量  {hero['value']:,.0f} {hero['unit']}"
+        f"  {hero['name']}  {hero_value}"
         f"（{_arrow(hero['delta'])} {_delta(hero['delta'])} 环比）"
     )
     print(f"  SVG     {svg_path}")
@@ -152,17 +173,22 @@ def _delta(delta) -> str:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        prog="poster", description=f"{PRODUCT} · 用数据中台指标生成宣传海报"
+        prog="poster", description=f"{PRODUCT} · 用数据中台商城指标生成运营海报"
     )
     parser.add_argument("--version", action="version", version=f"{PRODUCT} {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     gen = sub.add_parser("gen", help="生成海报")
-    gen.add_argument("--mode", choices=sorted(RENDERERS), default="battle")
+    gen.add_argument(
+        "--mode",
+        choices=sorted(RENDERERS),
+        default="mall",
+        help="mall 商城日报 / freight 运费与履约 / card_refund 权益卡退款 / brand 品牌海报",
+    )
     gen.add_argument("--city", default="all", help="城市全名（如 福州市）；all 表示全平台")
     gen.add_argument("--date", help="窗口结束日 YYYY-MM-DD，默认取最新分区")
-    gen.add_argument("--days", type=int, default=7)
-    gen.add_argument("--out", default="out")
+    gen.add_argument("--days", type=int, default=7, help="窗口天数，比较期为紧邻其前的等长窗口")
+    gen.add_argument("--out", default="out", help="输出目录")
     gen.add_argument("--no-png", action="store_true", help="只出 SVG，不调 Chrome")
 
     sub.add_parser("metrics", help="列出可用指标与口径方向")

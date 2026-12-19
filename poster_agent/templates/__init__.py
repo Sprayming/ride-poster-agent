@@ -1,5 +1,10 @@
-"""海报模板族：battle（战报卡）与 brand（品牌海报）。"""
+"""海报模板族：mall（商城日报）、freight（运费与履约）、card_refund（权益卡退款）、brand（品牌海报）。"""
 
-from . import battle, brand
+from . import brand, card_refund, freight, mall
 
-RENDERERS = {"battle": battle.render, "brand": brand.render}
+RENDERERS = {
+    "mall": mall.render,
+    "freight": freight.render,
+    "card_refund": card_refund.render,
+    "brand": brand.render,
+}
